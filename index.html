@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DISHA Device Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, plain, reassuring; few words, very large type for seniors walking
+   IDEA: the DISHA handheld itself (drawing DSH-GA-001), screen drawn at true size 46 x 60 mm
+   PICTURE: the device front view with a working screen, beside the live route on the ground-floor plan
+   COLOUR and TYPE: SAHAAY system blues/greens on a gloss-black display; Inter + Noto Sans Devanagari
+   LAYOUT: device left, journey + demo controls right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#F6F7F9,#0F1726);--ink:light-dark(#152A4E,#E8EEF8);--muted:light-dark(#475775,#A9B6CC);--card:light-dark(#FFFFFF,#16213A);--line:light-dark(#C3CEDF,#2A3A5A);--pri:light-dark(#1454B8,#6FA2F2);--ok:#1E8E4B;--warn:#F0A419}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,'Noto Sans Devanagari',system-ui,sans-serif;overflow-x:clip}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:18px max(4vw,16px) 6px}
+header.top h1{margin:0;font-size:28px;line-height:1.1;font-weight:800}
+header.top p{margin:0;color:var(--muted);font-size:15px}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;padding:12px max(4vw,16px) 32px;align-items:flex-start;justify-content:center}
+.devcol{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.devbox{position:relative}
+.device{position:absolute;left:0;top:0;width:496px;height:1000px;transform-origin:0 0}
+.device svg.body{position:absolute;inset:0;width:496px;height:1000px;overflow:visible}
+.screen{position:absolute;left:64px;top:312px;width:368px;height:480px;border-radius:10px;overflow:hidden;background:#0A1222;color:#fff;font-family:Inter,'Noto Sans Devanagari',system-ui,sans-serif}
+.hw{position:absolute;border:0;padding:0;cursor:pointer;background:transparent;border-radius:50%}
+.hw:focus-visible,.screen button:focus-visible,.panel button:focus-visible{outline:4px solid var(--warn);outline-offset:3px}
+.hw.home{left:208px;top:832px;width:80px;height:80px}
+.hw.side{left:492px;top:568px;width:30px;height:152px;border-radius:12px}
+.legend{font-size:13px;color:var(--muted);text-align:center;max-width:460px;margin:0 auto}
+.devcol{max-width:100%}
+.panel{flex:1 1 420px;max-width:560px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h2{margin:0 0 10px;font-size:17px;font-weight:800}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted)}
+.steps li b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--line);color:var(--ink)}
+.steps li.now{color:var(--ink);font-weight:700}.steps li.now b{background:var(--pri);color:#fff}
+.steps li.done b{background:var(--ok);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button,.seg button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.btns button.main{background:var(--pri);border-color:var(--pri);color:#fff}
+.btns button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.seg{display:inline-flex;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mapfig{position:relative;width:100%;aspect-ratio:520/330;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.mapfig svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+@keyframes buzz{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.buzz{animation:buzz .5s ease-in-out 2}
+@media (prefers-reduced-motion:reduce){.buzz{animation:none}}
+/* device screen UI (368 x 480 at 8 px/mm) */
+.s{position:absolute;inset:0;display:flex;flex-direction:column}
+.sb{flex:none;height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:19px;font-weight:700;color:#B9C6DA;background:#060C18}
+.sb span{display:flex;align-items:center;gap:6px}
+.sb .tk{color:#fff;background:#1454B8;border-radius:8px;padding:1px 8px;font-size:18px}
+.sc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 16px;gap:6px}
+.t1{font-size:40px;font-weight:800;line-height:1.08}
+.t2{font-size:25px;font-weight:600;line-height:1.2;color:#D4DEEC}
+.t3{font-size:21px;line-height:1.25;color:#B9C6DA}
+.big{font-size:76px;font-weight:800;line-height:1;letter-spacing:.01em}
+.sbtn{flex:none;margin:0 12px 12px;height:76px;border-radius:16px;border:0;font:800 28px Inter,'Noto Sans Devanagari',sans-serif;cursor:pointer;color:#fff;background:#1E6BE0}
+.sbtn.ok{background:#1E8E4B}.sbtn.ghost{background:#1B2740;color:#fff;height:64px;font-size:24px}
+.dist{display:flex;align-items:baseline;gap:8px;justify-content:center}
+.dist b{font-size:46px;font-weight:800;color:#fff}.dist span{font-size:21px;color:#B9C6DA}
+.bar{width:100%;height:10px;border-radius:5px;background:#1B2740;overflow:hidden}.bar i{display:block;height:100%;background:#4CC777}
+.chip{display:inline-block;padding:4px 12px;border-radius:999px;font-size:19px;font-weight:700}
+@media (max-width:600px){header.top h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>DISHA handheld</h1>
+<p>Demo journey: SAHAAY kiosk → X-Ray → back to kiosk · ground floor · sample data</p>
+</header>
+<div class="wrap">
+<div class="devcol">
+<div class="devbox" id="devbox">
+<div class="device" id="device">
+<svg class="body" viewBox="0 0 62 125" aria-hidden="true">
+<defs>
+<linearGradient id="hous" x1="0" x2="1"><stop offset="0" stop-color="#7F8DA4"/><stop offset=".18" stop-color="#9AA7BB"/><stop offset=".82" stop-color="#8F9CB2"/><stop offset="1" stop-color="#76849B"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A2233"/><stop offset=".5" stop-color="#05080F"/><stop offset="1" stop-color="#111827"/></linearGradient>
+<pattern id="weave" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#1F2A55"/><path d="M0 0h1v1H0zM1 1h1v1H1z" fill="#2A376A"/></pattern>
+</defs>
+<path d="M28.5 -18 V9 H33.5 V-18" fill="url(#weave)" stroke="#141C3A" stroke-width=".3"/>
+<path d="M19 0H43A10 10 0 0 1 53 10V16C53 22 62 22 62 32V113A12 12 0 0 1 50 125H12A12 12 0 0 1 0 113V32C0 22 9 22 9 16V10A10 10 0 0 1 19 0Z" fill="url(#hous)" stroke="#5E6B82" stroke-width=".5"/>
+<rect x="18" y="5" width="26" height="8" rx="4" fill="#3E4A60" stroke="#5E6B82" stroke-width=".4"/>
+<rect x="27" y="5.2" width="8" height="7.6" rx="1.5" fill="url(#weave)"/>
+<rect x="6" y="37" width="50" height="82" rx="7" fill="url(#glass)" stroke="#2B3446" stroke-width=".5"/>
+<path d="M7 101.5H55" stroke="#2B3446" stroke-width=".3"/>
+<circle cx="31" cy="110" r="5.4" fill="#2B3446"/>
+<circle cx="31" cy="110" r="5" fill="url(#hous)" stroke="#5E6B82" stroke-width=".4"/>
+<rect x="61.2" y="72" width="2.4" height="18" rx="1.2" fill="#8F9CB2" stroke="#5E6B82" stroke-width=".4"/>
+<text x="65.5" y="82" font-size="2.6" fill="#6B778C" font-family="Inter, sans-serif" font-weight="700">HELP</text>
+<text x="31" y="123" text-anchor="middle" font-size="2.4" fill="#4B566B" font-family="Inter, sans-serif" font-weight="700" letter-spacing=".4">DISHA</text>
+</svg>
+<div class="screen" id="screen" role="region" aria-label="DISHA screen" aria-live="polite"></div>
+<button class="hw home" id="homeBtn" type="button" aria-label="Home button: read the instruction aloud and return to guidance"></button>
+<button class="hw side" id="sideBtn" type="button" aria-label="Side button: call for help"></button>
+</div>
+</div>
+<p class="legend">Round home button: reads the instruction aloud and returns to guidance. Side button (right edge): calls staff for help. Screen shown at its real 46 × 60 mm proportion.</p>
+</div>
+
+<div class="panel">
+<section class="card">
+<h2>Journey</h2>
+<ol class="steps" id="journey"></ol>
+</section>
+<section class="card">
+<h2>Live route · ground floor</h2>
+<div class="mapfig" id="bigmap"></div>
+<p class="note">Route traced on your ground-floor plan: OPD reception (kiosk) → main corridor → X-Ray. Distances are estimates from the plan's 25 m scale bar.</p>
+</section>
+<section class="card">
+<h2>Demo controls</h2>
+<div class="btns" id="ctrl"></div>
+<div style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span style="font-size:14px;color:var(--muted)">Language (set by the kiosk)</span><div class="seg" id="langs"></div></div>
+<p class="note">These buttons stand in for the hospital's indoor positioning and queue system. Patients only see the device.</p>
+</section>
+<section class="card">
+<h2>Visit (sample data)</h2>
+<dl class="kv" id="visit"></dl>
+</section>
+</div>
+</div>
+
+<script>
+{
+const T = {
+en:{name:'Sunita',hello:'Namaste',ready:'DISHA is ready',next:'Your next stop',xray:'X-Ray',kiosk:'SAHAAY kiosk',start:'Start',startWalk:'Start walking',about:'{m} m · about {min} min',
+straight:'Walk straight',left:'Turn left',right:'Turn right',thenLeft:'Then turn left',thenRight:'Then turn right',toCorr:'To the main corridor',intoCorr:'Into the main corridor',
+liftsL:'Lifts on your left',regL:'Registration on your left',liftsR:'Lifts on your right',regR:'Registration on your right',xrayAhead:'X-Ray is ahead',kioskAhead:'The kiosk is ahead',
+toTurn:'to the next turn',toGo:'to go',wrong:'Wrong way',turnAround:'Please turn around',turned:'I have turned',arrived:'You have arrived',
+showToken:'Show your token at the X-Ray counter',ok:'OK',yourToken:'Your token',serving:'Now serving',before:'{n} before you',waitAbout:'About {n} min (sample)',
+sit:'Please sit. DISHA will beep at your turn.',yourTurn:'Your turn!',goIn:'Go to the X-Ray room door',goingIn:'I am going in',inProg:'X-Ray in progress',follow:"Follow the staff's instructions.",keep:'Keep DISHA with you.',
+done:'My X-Ray is done',doneH:'X-Ray done',report:'Ask the counter when your report will be ready.',returnBtn:'Return DISHA',returnH:'Back to the kiosk',
+slotH:'Put DISHA in the blue slot',slotSub:'Below the green pocket',inserted:'I have put it in',thanks:'Thank you',well:'Wishing you good health.',charging:'Charging · ready for the next patient',
+help:'Help is coming',helpSub:'Stay where you are. Staff can see where you are.',cancel:'Cancel',map:'Map',guide:'Guide',you:'You',lifts:'Lifts',reg:'Registration',lobby:'Lobby',opd:'Kiosk',vaccine:'Vaccine',reading:'Reading aloud'},
+hi:{name:'सुनीता',hello:'नमस्ते',ready:'दिशा तैयार है',next:'आपकी अगली जगह',xray:'एक्स-रे',kiosk:'सहाय कियॉस्क',start:'शुरू करें',startWalk:'चलना शुरू करें',about:'{m} मीटर · लगभग {min} मिनट',
+straight:'सीधे चलें',left:'बाएँ मुड़ें',right:'दाएँ मुड़ें',thenLeft:'फिर बाएँ मुड़ें',thenRight:'फिर दाएँ मुड़ें',toCorr:'मुख्य गलियारे तक',intoCorr:'मुख्य गलियारे में',
+liftsL:'लिफ़्ट बाईं ओर',regL:'पंजीकरण बाईं ओर',liftsR:'लिफ़्ट दाईं ओर',regR:'पंजीकरण दाईं ओर',xrayAhead:'एक्स-रे सामने है',kioskAhead:'कियॉस्क सामने है',
+toTurn:'अगले मोड़ तक',toGo:'बाकी',wrong:'गलत रास्ता',turnAround:'कृपया पीछे मुड़ें',turned:'मैं मुड़ गया/गई',arrived:'आप पहुँच गए',
+showToken:'एक्स-रे काउंटर पर टोकन दिखाएँ',ok:'ठीक है',yourToken:'आपका टोकन',serving:'अभी चल रहा',before:'आपसे पहले {n}',waitAbout:'लगभग {n} मिनट (नमूना)',
+sit:'कृपया बैठें। बारी आने पर दिशा बीप करेगा।',yourTurn:'आपकी बारी!',goIn:'एक्स-रे कमरे के दरवाज़े पर जाएँ',goingIn:'मैं अंदर जा रहा/रही हूँ',inProg:'एक्स-रे चल रहा है',follow:'स्टाफ़ के निर्देशों का पालन करें।',keep:'दिशा अपने पास रखें।',
+done:'मेरा एक्स-रे हो गया',doneH:'एक्स-रे हो गया',report:'रिपोर्ट कब मिलेगी, काउंटर पर पूछें।',returnBtn:'दिशा लौटाएँ',returnH:'कियॉस्क पर वापस',
+slotH:'दिशा को नीले स्लॉट में डालें',slotSub:'हरे खाने के नीचे',inserted:'मैंने डाल दिया',thanks:'धन्यवाद',well:'आपके अच्छे स्वास्थ्य की कामना।',charging:'चार्ज हो रहा है · अगले मरीज़ के लिए तैयार',
+help:'मदद आ रही है',helpSub:'जहाँ हैं वहीं रहें। स्टाफ़ आपकी जगह देख सकता है।',cancel:'रद्द करें',map:'नक्शा',guide:'रास्ता',you:'आप',lifts:'लिफ़्ट',reg:'पंजीकरण',lobby:'लॉबी',opd:'कियॉस्क',vaccine:'टीका',reading:'पढ़कर सुना रहे हैं'},
+mr:{name:'सुनीता',hello:'नमस्कार',ready:'दिशा तयार आहे',next:'तुमचे पुढचे ठिकाण',xray:'एक्स-रे',kiosk:'सहाय कियॉस्क',start:'सुरू करा',startWalk:'चालायला सुरुवात करा',about:'{m} मीटर · सुमारे {min} मिनिटे',
+straight:'सरळ चाला',left:'डावीकडे वळा',right:'उजवीकडे वळा',thenLeft:'मग डावीकडे वळा',thenRight:'मग उजवीकडे वळा',toCorr:'मुख्य मार्गिकेपर्यंत',intoCorr:'मुख्य मार्गिकेत',
+liftsL:'लिफ्ट डावीकडे',regL:'नोंदणी डावीकडे',liftsR:'लिफ्ट उजवीकडे',regR:'नोंदणी उजवीकडे',xrayAhead:'एक्स-रे समोर आहे',kioskAhead:'कियॉस्क समोर आहे',
+toTurn:'पुढच्या वळणापर्यंत',toGo:'बाकी',wrong:'चुकीचा मार्ग',turnAround:'कृपया मागे वळा',turned:'मी वळलो/वळले',arrived:'तुम्ही पोहोचलात',
+showToken:'एक्स-रे काउंटरवर टोकन दाखवा',ok:'ठीक आहे',yourToken:'तुमचे टोकन',serving:'आत्ता चालू',before:'तुमच्या आधी {n}',waitAbout:'सुमारे {n} मिनिटे (नमुना)',
+sit:'कृपया बसा. पाळी आल्यावर दिशा बीप करेल.',yourTurn:'तुमची पाळी!',goIn:'एक्स-रे खोलीच्या दाराशी जा',goingIn:'मी आत जात आहे',inProg:'एक्स-रे सुरू आहे',follow:'कर्मचाऱ्यांच्या सूचना पाळा.',keep:'दिशा सोबत ठेवा.',
+done:'माझा एक्स-रे झाला',doneH:'एक्स-रे झाला',report:'रिपोर्ट कधी मिळेल ते काउंटरवर विचारा.',returnBtn:'दिशा परत करा',returnH:'कियॉस्ककडे परत',
+slotH:'दिशा निळ्या स्लॉटमध्ये टाका',slotSub:'हिरव्या कप्प्याखाली',inserted:'मी आत टाकले',thanks:'धन्यवाद',well:'उत्तम आरोग्यासाठी शुभेच्छा.',charging:'चार्ज होत आहे · पुढच्या रुग्णासाठी तयार',
+help:'मदत येत आहे',helpSub:'आहात तिथेच थांबा. कर्मचारी तुमचे ठिकाण पाहू शकतात.',cancel:'रद्द करा',map:'नकाशा',guide:'मार्ग',you:'तुम्ही',lifts:'लिफ्ट',reg:'नोंदणी',lobby:'लॉबी',opd:'कियॉस्क',vaccine:'लस',reading:'वाचून दाखवत आहोत'}
+};
+const fmt=(s,v)=>String(s).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Route on the plan (plan units; scale bar 25 m = 235 units)
+const M_PER_U = 25/235;
+const OUT = [[446,244],[446,272],[771,272],[771,336]];
+const BACK = OUT.slice().reverse();
+function routeLen(r){let L=0;for(let i=1;i<r.length;i++)L+=Math.hypot(r[i][0]-r[i-1][0],r[i][1]-r[i-1][1]);return L*M_PER_U;}
+function vertexDist(r){const d=[0];for(let i=1;i<r.length;i++)d.push(d[i-1]+Math.hypot(r[i][0]-r[i-1][0],r[i][1]-r[i-1][1])*M_PER_U);return d;}
+function pointAt(r,m){const d=vertexDist(r);for(let i=1;i<r.length;i++){if(m<=d[i]){const f=(m-d[i-1])/((d[i]-d[i-1])||1);return [r[i-1][0]+(r[i][0]-r[i-1][0])*f,r[i-1][1]+(r[i][1]-r[i-1][1])*f];}}return r[r.length-1];}
+const LEN = routeLen(OUT);
+const VD = vertexDist(OUT);
+
+const ARROW = {
+straight:'M60 106V24 M30 52L60 22l30 30',
+left:'M84 108V66a22 22 0 0 0-22-22H24 M50 18L22 44l28 26',
+right:'M36 108V66a22 22 0 0 1 22-22h38 M70 18l28 26-28 26',
+uturn:'M84 108V52a24 24 0 0 0-48 0v36 M16 70l20 22 20-22',
+check:'M26 62l22 22 48-50'
+};
+const arrowSvg=(k,col,size)=>`<svg width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true"><path d="${ARROW[k]}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON={
+batt:'<svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="3" fill="none" stroke="#B9C6DA" stroke-width="2"/><rect x="27" y="5" width="2.5" height="6" rx="1" fill="#B9C6DA"/><rect x="4" y="4" width="17" height="8" rx="1.5" fill="#4CC777"/></svg>',
+beacon:'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4CC777" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="2.4" fill="#4CC777"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>',
+speaker:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+bell:'<svg width="120" height="120" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0A1222" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0"/></svg>',
+help:'<svg width="110" height="110" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0A1222" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3 M4 14h3v6H4z M17 14h3v6h-3z"/></svg>',
+plug:'<svg width="90" height="90" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4CC777" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0z M12 17v5"/></svg>'
+};
+
+// Simplified ground-floor plan drawn from the supplied layout
+function planSvg(o){
+  const L=T[S.lang];
+  const vb=o.vb, route=S.leg==='back'?BACK:OUT, pos=youPos();
+  const lab=(x,y,t,sz,col,w)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${w||700}" fill="${col||'#475775'}" font-family="Inter, 'Noto Sans Devanagari', sans-serif">${esc(t)}</text>`;
+  const room=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill||'#FFFFFF'}" stroke="#9AA7BB" stroke-width="2"/>`;
+  const fs=o.small?22:15;
+  const done = S.leg==='back' ? '' : '';
+  const dest = S.leg==='back' ? [446,244] : [771,372];
+  return `<svg viewBox="${vb}" role="img" aria-label="Route map" preserveAspectRatio="xMidYMid meet">
+  <rect x="300" y="90" width="660" height="400" fill="#EEF1F6"/>
+  ${room(455,135,265,58,'#F6F7F9')}${lab(588,170,L.lobby,fs,'#6B778C',600)}
+  ${room(375,192,137,70,'#F3E7F7')}${lab(443,214,L.opd,fs,'#7A3E90')}
+  ${room(525,192,75,66)}<rect x="534" y="203" width="24" height="24" fill="none" stroke="#9AA7BB" stroke-width="2"/><path d="M534 203l24 24M558 203l-24 24" stroke="#9AA7BB" stroke-width="1.5"/><rect x="566" y="203" width="24" height="24" fill="none" stroke="#9AA7BB" stroke-width="2"/><path d="M566 203l24 24M590 203l-24 24" stroke="#9AA7BB" stroke-width="1.5"/>${lab(562,250,L.lifts,o.small?18:12,'#6B778C',600)}
+  ${room(630,196,205,66)}${lab(732,236,L.reg,fs,'#6B778C',600)}
+  ${room(845,200,110,62)}
+  <rect x="300" y="262" width="660" height="20" fill="#F9FAFC"/>
+  ${room(455,282,92,62)}${room(552,282,60,70)}${room(650,282,85,62)}${room(820,282,95,62)}
+  ${room(553,356,58,76,'#F7E1F0')}${lab(582,400,L.vaccine,o.small?16:11,'#9C3F7C',600)}
+  ${room(742,320,58,106,'#FBE3F2')}<rect x="742" y="320" width="58" height="106" fill="none" stroke="${S.leg==='out'?'#1E8E4B':'#9AA7BB'}" stroke-width="${S.leg==='out'?5:2}"/>${lab(771,400,L.xray,fs,'#9C3F7C',800)}
+  <rect x="760" y="282" width="22" height="38" fill="#F9FAFC"/>
+  <polyline points="${route.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#1454B8" stroke-width="${o.small?9:6}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${o.small?'1 0':'2 0'}" opacity=".9"/>
+  <circle cx="${dest[0]}" cy="${dest[1]}" r="${o.small?13:9}" fill="#1E8E4B" stroke="#fff" stroke-width="3"/>
+  <circle cx="${pos[0]}" cy="${pos[1]}" r="${o.small?20:14}" fill="#1454B8" opacity=".22"/>
+  <circle cx="${pos[0]}" cy="${pos[1]}" r="${o.small?11:8}" fill="#1454B8" stroke="#fff" stroke-width="3"/>
+  <rect x="${pos[0]-(o.small?30:22)}" y="${pos[1]+(o.small?16:12)}" width="${o.small?60:44}" height="${o.small?28:20}" rx="6" fill="#1454B8"/>${lab(pos[0],pos[1]+(o.small?37:27),L.you,o.small?20:14,'#FFFFFF',800)}
+  </svg>`;
+}
+
+// State
+const S={lang:'en',stage:'paired',leg:'out',m:0,off:false,serving:39,auto:false,help:false,mapView:false,prevStage:null};
+const TOKEN='L-042';
+const STAGES=[['paired','At the kiosk: DISHA collected'],['walkOut','Walking to X-Ray'],['wait','Waiting for your turn'],['xray','X-Ray'],['walkBack','Walking back to the kiosk'],['returned','DISHA returned']];
+function stageIndex(){return {paired:0,overview:0,nav:S.leg==='out'?1:4,arrived:1,waiting:2,called:2,inroom:3,done:3,slot:5,bye:5,charging:5}[S.stage];}
+
+function youPos(){const r=S.leg==='back'?BACK:OUT; if(S.stage==='paired'||S.stage==='overview')return r[0]; if(S.stage==='nav')return pointAt(r,S.m); if(S.leg==='out'&&['arrived','waiting','called','inroom','done'].includes(S.stage))return [771,372]; return S.leg==='back'?[446,244]:r[0];}
+
+function guidance(){
+  const L=T[S.lang]; const m=S.m; const v1=VD[1], v2=VD[2], end=LEN;
+  if(S.off) return {arrow:'uturn',col:'#FF8A8A',title:L.wrong,sub:L.turnAround,dist:null};
+  const left=Math.max(0,Math.round(end-m));
+  if(S.leg==='out'){
+    if(m<v1-1.2) return {arrow:'straight',title:L.straight,sub:L.thenLeft,dist:Math.max(1,Math.round(v1-m)),lbl:L.toTurn};
+    if(m<v1+2) return {arrow:'left',title:L.left,sub:L.intoCorr,dist:null};
+    if(m<v2-4) return {arrow:'straight',title:L.straight,sub:(pointAt(OUT,m)[0]<610?L.liftsL:L.regL),dist:Math.round(v2-m),lbl:L.toTurn};
+    if(m<v2+1.5) return {arrow:'right',title:L.right,sub:L.xrayAhead,dist:null};
+    return {arrow:'straight',title:L.xrayAhead,sub:'',dist:left,lbl:L.toGo};
+  } else {
+    const b1=LEN-VD[2], b2=LEN-VD[1];
+    if(m<b1-1.5) return {arrow:'straight',title:L.straight,sub:L.thenLeft,dist:Math.max(1,Math.round(b1-m)),lbl:L.toTurn};
+    if(m<b1+2) return {arrow:'left',title:L.left,sub:L.intoCorr,dist:null};
+    if(m<b2-4) return {arrow:'straight',title:L.straight,sub:(pointAt(BACK,m)[0]>610?L.regR:L.liftsR),dist:Math.round(b2-m),lbl:L.toTurn};
+    if(m<b2+1.2) return {arrow:'right',title:L.right,sub:L.kioskAhead,dist:null};
+    return {arrow:'straight',title:L.kioskAhead,sub:'',dist:Math.max(1,left),lbl:L.toGo};
+  }
+}
+
+function clock(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function statusBar(){return `<div class="sb"><span>${clock()}</span><span class="tk">${TOKEN}</span><span>${ICON.beacon}${ICON.batt}</span></div>`;}
+
+function screenHtml(){
+  const L=T[S.lang];
+  if(S.help) return `<div class="s" style="background:#F0A419;color:#0A1222">${statusBar()}<div class="sc">${ICON.help}<div class="t1" style="color:#0A1222">${L.help}</div><div class="t3" style="color:#0A1222;font-size:22px;font-weight:600">${L.helpSub}</div></div><button class="sbtn" data-act="cancelHelp" style="background:#0A1222">${L.cancel}</button></div>`;
+  switch(S.stage){
+  case 'paired': return `<div class="s">${statusBar()}<div class="sc"><div class="t2" style="color:#4CC777">${L.ready}</div><div class="t1">${L.hello},<br>${L.name}</div><div class="t3" style="margin-top:6px">${L.next}</div><div class="t1" style="color:#7DB3FF">${L.xray}</div></div><button class="sbtn" data-act="overview">${L.start}</button></div>`;
+  case 'overview': return `<div class="s">${statusBar()}<div style="padding:8px 8px 0;background:#fff">${planSvg({vb:'400 185 420 230',small:true})}</div><div class="sc" style="gap:2px"><div class="t1" style="font-size:34px">${L.xray}</div><div class="t2">${fmt(L.about,{m:Math.round(LEN),min:Math.max(1,Math.ceil(LEN/30))})}</div></div><button class="sbtn ok" data-act="go">${L.startWalk}</button></div>`;
+  case 'nav': {
+    if(S.mapView&&!S.off){const g=guidance();return `<div class="s">${statusBar()}<div style="padding:8px 8px 0;background:#fff">${planSvg({vb:'400 185 420 230',small:true})}</div><div class="sc" style="flex-direction:row;gap:12px">${arrowSvg(g.arrow,'#4CC777',86)}<div style="text-align:left"><div class="t1" style="font-size:32px">${g.title}</div>${g.dist!=null?`<div class="t3">${g.dist} m</div>`:''}</div></div><button class="sbtn ghost" data-act="guide">${L.guide}</button></div>`;}
+    const g=guidance(); const pct=Math.min(100,Math.round(S.m/LEN*100));
+    return `<div class="s" style="${S.off?'background:#2A0E14':''}">${statusBar()}<div class="sc" style="gap:4px;padding-top:2px">${arrowSvg(g.arrow,g.col||'#4CC777',168)}<div class="t1">${g.title}</div>${g.sub?`<div class="t2">${g.sub}</div>`:''}${g.dist!=null?`<div class="dist"><b>${g.dist} m</b><span>${g.lbl}</span></div>`:''}${S.off?'':`<div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`}</div>${S.off?`<button class="sbtn" data-act="turned">${L.turned}</button>`:`<button class="sbtn ghost" data-act="map">${L.map}</button>`}</div>`;
+  }
+  case 'arrived': { const dest=S.leg==='out'; if(!dest) return ''; return `<div class="s">${statusBar()}<div class="sc">${arrowSvg('check','#4CC777',140)}<div class="t1">${L.arrived}</div><div class="t1" style="color:#7DB3FF;font-size:36px">${L.xray}</div><div class="t3">${L.showToken}</div></div><button class="sbtn" data-act="toWait">${L.ok}</button></div>`; }
+  case 'waiting': { const ahead=Math.max(0,41-S.serving); return `<div class="s">${statusBar()}<div class="sc" style="gap:4px"><div class="t3">${L.yourToken}</div><div class="big">${TOKEN}</div><div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:6px"><span class="t3">${L.serving}</span><span class="chip" style="background:#1B2740;color:#fff;font-size:24px">L-0${S.serving}</span></div><div class="t1" style="font-size:34px;color:#F0A419;margin-top:4px">${fmt(L.before,{n:ahead+1})}</div><div class="t3">${fmt(L.waitAbout,{n:(ahead+1)*3})}</div><div class="t3" style="margin-top:6px;color:#D4DEEC">${L.sit}</div></div></div>`; }
+  case 'called': return `<div class="s" style="background:#4CC777;color:#0A1222">${statusBar()}<div class="sc">${ICON.bell}<div class="t1" style="color:#0A1222;font-size:46px">${L.yourTurn}</div><div class="big" style="color:#0A1222;font-size:64px">${TOKEN}</div><div class="t2" style="color:#0A1222">${L.goIn}</div></div><button class="sbtn" data-act="inroom" style="background:#0A1222">${L.goingIn}</button></div>`;
+  case 'inroom': return `<div class="s">${statusBar()}<div class="sc"><div class="t1" style="color:#7DB3FF">${L.inProg}</div><div class="t2">${L.follow}</div><div class="t3">${L.keep}</div></div><button class="sbtn ok" data-act="done">${L.done}</button></div>`;
+  case 'done': return `<div class="s">${statusBar()}<div class="sc">${arrowSvg('check','#4CC777',120)}<div class="t1">${L.doneH}</div><div class="t3">${L.report}</div></div><button class="sbtn" data-act="back">${L.returnBtn}</button></div>`;
+  case 'slot': return `<div class="s">${statusBar()}<div class="sc" style="gap:4px"><svg width="150" height="190" viewBox="40 120 150 175" aria-hidden="true"><rect x="40" y="8" width="140" height="286" rx="12" fill="#F3F4F6" stroke="#5E6E8A" stroke-width="3"/><rect x="90" y="130" width="42" height="38" rx="4" fill="#fff" stroke="#5E6E8A" stroke-width="3"/><rect x="62" y="192" width="96" height="38" rx="8" fill="#1E8E4B"/><rect x="58" y="242" width="104" height="36" rx="9" fill="none" stroke="#7DB3FF" stroke-width="5" stroke-dasharray="9 6"/><rect x="70" y="252" width="80" height="16" rx="4" fill="#1454B8"/></svg><div class="t1" style="font-size:34px">${L.slotH}</div><div class="t2">${L.slotSub}</div></div><button class="sbtn ok" data-act="inserted">${L.inserted}</button></div>`;
+  case 'bye': return `<div class="s">${statusBar()}<div class="sc">${arrowSvg('check','#4CC777',130)}<div class="t1">${L.thanks}</div><div class="t2">${L.well}</div></div></div>`;
+  case 'charging': return `<div class="s" style="background:#05080F">${statusBar()}<div class="sc">${ICON.plug}<div class="t2" style="color:#B9C6DA">${L.charging}</div></div></div>`;
+  }
+  return '';
+}
+
+function journeyHtml(){const i=stageIndex();return STAGES.map(([k,l],n)=>`<li class="${n<i||(S.stage==='charging')?'done':n===i?'now':''}"><b>${n<i||S.stage==='charging'?'✓':n+1}</b>${l}</li>`).join('');}
+function ctrlHtml(){
+  const b=(act,label,cls,pressed)=>`<button type="button" data-act="${act}" ${cls?`class="${cls}"`:''} ${pressed!=null?`aria-pressed="${pressed}"`:''}>${label}</button>`;
+  const out=[];
+  if(S.stage==='nav'){out.push(b('auto',S.auto?'Pause walking':'Auto-walk','main',S.auto));out.push(b('step','Next instruction'));out.push(b('wrongway','Simulate wrong turn'));}
+  if(S.stage==='waiting')out.push(b('nextPatient','Next patient called','main'));
+  out.push(b('side','Press side button (help)'));
+  out.push(b('home','Press home button'));
+  out.push(b('restart','Restart demo'));
+  return out.join('');
+}
+function visitHtml(){const L=T[S.lang];return [['Patient','Sunita Patil (demo)'],['Token',TOKEN],['Destination',L.xray+' · Ground floor'],['Route','≈ '+Math.round(LEN)+' m each way'],['Start / end','OPD reception kiosk']].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');}
+
+function render(){
+  document.documentElement.lang=S.lang;
+  document.getElementById('screen').innerHTML=screenHtml();
+  document.getElementById('journey').innerHTML=journeyHtml();
+  document.getElementById('bigmap').innerHTML=planSvg({vb:'360 120 520 330',small:false});
+  document.getElementById('ctrl').innerHTML=ctrlHtml();
+  document.getElementById('visit').innerHTML=visitHtml();
+  document.getElementById('langs').innerHTML=[['en','English'],['hi','हिंदी'],['mr','मराठी']].map(([k,l])=>`<button type="button" data-lang="${k}" aria-pressed="${S.lang===k}">${l}</button>`).join('');
+}
+
+// Behaviour
+let walkT=null, queueT=null;
+function stopWalk(){if(walkT){clearInterval(walkT);walkT=null;}S.auto=false;}
+function advance(dm){
+  if(S.stage!=='nav'||S.off)return;
+  S.m=Math.min(LEN,S.m+dm);
+  if(S.m>=LEN){stopWalk();
+    if(S.leg==='out'){S.stage='arrived';buzz();}
+    else {S.stage='slot';buzz();}
+  }
+  render();
+}
+function buzz(){const d=document.getElementById('device');d.classList.remove('buzz');void d.offsetWidth;d.classList.add('buzz');
+  try{const C=window.AudioContext||window.webkitAudioContext;if(C){const ctx=window.__ac||(window.__ac=new C());[0,0.22].forEach((t)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.14);});}}catch(e){}}
+function speak(){
+  const L=T[S.lang];let txt='';
+  if(S.help)txt=L.help+'. '+L.helpSub;
+  else if(S.stage==='nav'){const g=guidance();txt=g.title+'. '+(g.sub||'')+(g.dist!=null?' '+g.dist+' m.':'');}
+  else{const el=document.getElementById('screen');txt=el.innerText.replace(/\s+/g,' ');}
+  try{const u=new SpeechSynthesisUtterance(txt);u.lang={en:'en-IN',hi:'hi-IN',mr:'mr-IN'}[S.lang];u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
+}
+function startQueue(){if(queueT)clearInterval(queueT);queueT=setInterval(()=>{if(S.stage!=='waiting')return;nextPatient();},6000);}
+function nextPatient(){if(S.stage!=='waiting')return;S.serving++;if(S.serving>=42){S.stage='called';buzz();clearInterval(queueT);queueT=null;}render();}
+
+const ACT={
+  overview(){S.stage='overview';},
+  go(){S.stage='nav';S.leg='out';S.m=0;S.mapView=false;},
+  map(){S.mapView=true;}, guide(){S.mapView=false;},
+  turned(){S.off=false;},
+  toWait(){S.stage='waiting';S.serving=39;startQueue();},
+  inroom(){S.stage='inroom';},
+  done(){S.stage='done';},
+  back(){S.stage='nav';S.leg='back';S.m=0;S.mapView=false;},
+  inserted(){S.stage='bye';setTimeout(()=>{if(S.stage==='bye'){S.stage='charging';render();}},2600);},
+  cancelHelp(){S.help=false;},
+  auto(){if(S.auto){stopWalk();}else{S.auto=true;walkT=setInterval(()=>advance(1.4),350);}},
+  step(){const pts=S.leg==='out'?[VD[1]-1,VD[1]+2.5,VD[2]-3.5,VD[2]+2,LEN]:[LEN-VD[2]-1,LEN-VD[2]+2.5,LEN-VD[1]-3.5,LEN-VD[1]+1.6,LEN];const n=pts.find((p)=>p>S.m+0.05);advance((n==null?LEN:n)-S.m);},
+  wrongway(){stopWalk();S.off=true;buzz();},
+  nextPatient(){nextPatient();},
+  side(){S.help=!S.help;if(S.help)buzz();},
+  home(){S.help=false;S.mapView=false;speak();},
+  restart(){stopWalk();if(queueT){clearInterval(queueT);queueT=null;}Object.assign(S,{stage:'paired',leg:'out',m:0,off:false,serving:39,help:false,mapView:false});}
+};
+document.addEventListener('click',(e)=>{
+  const a=e.target.closest('[data-act]');
+  if(a&&ACT[a.dataset.act]){ACT[a.dataset.act]();render();return;}
+  const l=e.target.closest('[data-lang]');
+  if(l){S.lang=l.dataset.lang;render();}
+});
+document.getElementById('homeBtn').addEventListener('click',()=>{ACT.home();render();});
+document.getElementById('sideBtn').addEventListener('click',()=>{ACT.side();render();});
+
+// Fit the 496 x 1000 device (plus strap) into the window
+const box=document.getElementById('devbox'), dev=document.getElementById('device');
+function fit(){
+  const availH=Math.max(420,window.innerHeight-150);
+  const availW=Math.min(window.innerWidth-40,560);
+  const s=Math.min(1,availH/1150,availW/560);
+  dev.style.transform=`translate(${20*s}px,${150*s}px) scale(${s})`;
+  box.style.width=(540*s)+'px';box.style.height=(1150*s)+'px';
+  document.querySelector('.legend').style.width=Math.min(460,540*s)+'px';
+}
+const ro=new ResizeObserver(fit);ro.observe(document.body);fit();
+setInterval(()=>{const sb=document.querySelector('.sb span');if(sb)sb.textContent=clock();},20000);
+render();
+}
+</script>
+</body>
+</html>
